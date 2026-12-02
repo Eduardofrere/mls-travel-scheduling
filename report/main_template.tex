@@ -1,0 +1,569 @@
+% =====================================================================
+%  Optimization III project report  --  paste into an empty Overleaf
+%  project (main.tex) and compile with pdfLaTeX. Everything (including
+%  the bibliography and all charts) is contained in this single file.
+% =====================================================================
+\begin{filecontents*}[overwrite]{references.bib}
+@article{birge2004,
+  author  = {Birge, John R.},
+  title   = {Scheduling a Professional Sports League in {Microsoft} {Excel}: Showing Students the Value of Good Modeling and Solution Techniques},
+  journal = {INFORMS Transactions on Education},
+  volume  = {5},
+  number  = {1},
+  pages   = {56--66},
+  year    = {2004},
+  doi     = {10.1287/ited.5.1.56}
+}
+@article{bean1980,
+  author  = {Bean, James C. and Birge, John R.},
+  title   = {Reducing Traveling Costs and Player Fatigue in the {National Basketball Association}},
+  journal = {Interfaces},
+  volume  = {10},
+  number  = {3},
+  pages   = {98--102},
+  year    = {1980}
+}
+@inproceedings{easton2001,
+  author    = {Easton, Kelly and Nemhauser, George and Trick, Michael},
+  title     = {The Traveling Tournament Problem: Description and Benchmarks},
+  booktitle = {Principles and Practice of Constraint Programming -- CP 2001},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {2239},
+  pages     = {580--584},
+  publisher = {Springer},
+  year      = {2001}
+}
+@article{anagnostopoulos2006,
+  author  = {Anagnostopoulos, Aris and Michel, Laurent and Van Hentenryck, Pascal and Vergados, Yannis},
+  title   = {A Simulated Annealing Approach to the Traveling Tournament Problem},
+  journal = {Journal of Scheduling},
+  volume  = {9},
+  number  = {2},
+  pages   = {177--193},
+  year    = {2006}
+}
+@article{nemhauser1998,
+  author  = {Nemhauser, George L. and Trick, Michael A.},
+  title   = {Scheduling a Major College Basketball Conference},
+  journal = {Operations Research},
+  volume  = {46},
+  number  = {1},
+  pages   = {1--8},
+  year    = {1998}
+}
+@article{russell1994,
+  author  = {Russell, Robert A. and Leung, Janny M.},
+  title   = {Devising a Cost Effective Schedule for a Baseball League},
+  journal = {Operations Research},
+  volume  = {42},
+  number  = {4},
+  pages   = {614--625},
+  year    = {1994}
+}
+@article{kendall2010,
+  author  = {Kendall, Graham and Knust, Sigrid and Ribeiro, Celso C. and Urrutia, Sebasti{\'a}n},
+  title   = {Scheduling in Sports: An Annotated Bibliography},
+  journal = {Computers \& Operations Research},
+  volume  = {37},
+  number  = {1},
+  pages   = {1--19},
+  year    = {2010}
+}
+@article{thielen2011,
+  author  = {Thielen, Clemens and Westphal, Stephan},
+  title   = {Complexity of the Traveling Tournament Problem},
+  journal = {Theoretical Computer Science},
+  volume  = {412},
+  number  = {4--5},
+  pages   = {345--351},
+  year    = {2011}
+}
+@article{kirkpatrick1983,
+  author  = {Kirkpatrick, Scott and Gelatt, C. Daniel and Vecchi, Mario P.},
+  title   = {Optimization by Simulated Annealing},
+  journal = {Science},
+  volume  = {220},
+  number  = {4598},
+  pages   = {671--680},
+  year    = {1983}
+}
+@article{huangfu2018,
+  author  = {Huangfu, Qi and Hall, J. A. Julian},
+  title   = {Parallelizing the Dual Revised Simplex Method},
+  journal = {Mathematical Programming Computation},
+  volume  = {10},
+  number  = {1},
+  pages   = {119--142},
+  year    = {2018}
+}
+@techreport{mitchell2011,
+  author      = {Mitchell, Stuart and O'Sullivan, Michael and Dunning, Iain},
+  title       = {{PuLP}: A Linear Programming Toolkit for {Python}},
+  institution = {The University of Auckland},
+  year        = {2011}
+}
+@article{sinnott1984,
+  author  = {Sinnott, Roger W.},
+  title   = {Virtues of the Haversine},
+  journal = {Sky and Telescope},
+  volume  = {68},
+  number  = {2},
+  pages   = {159},
+  year    = {1984}
+}
+\end{filecontents*}
+
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow,tabularx}
+\usepackage{graphicx,xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{statistics,groupplots}
+\usepackage{tikz}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,capitalise]{cleveref}
+
+\definecolor{iedark}{HTML}{0B1F5C}
+\definecolor{sacol}{HTML}{1F77B4}
+\definecolor{hccol}{HTML}{D95F02}
+\definecolor{grey}{HTML}{8C8C8C}
+
+\newcommand{\shorttitle}{Travel-Minimising MLS Scheduling}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\shorttitle}
+\fancyhead[R]{\small Bachelor in Applied Mathematics}
+\fancyfoot[C]{\thepage}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{assumption}[definition]{Assumption}
+\theoremstyle{plain}
+\newtheorem{proposition}[definition]{Proposition}
+\newtheorem{corollary}[definition]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{Remark}
+
+\lstset{basicstyle=\ttfamily\small,frame=single,numbers=left,numberstyle=\tiny,
+        breaklines=true,columns=fullflexible,captionpos=b}
+\renewcommand{\lstlistingname}{Listing}
+\crefname{lstlisting}{Listing}{Listings}
+
+\begin{document}
+
+% ------------------------------------------------------------------ title page
+\begin{titlepage}
+\centering
+% If your template project contains the IE logo, uncomment and adjust:
+% \hfill\includegraphics[width=2.8cm]{ie_logo.png}\par
+\vspace*{3cm}
+{\large\bfseries Project Report\par}
+\vspace{1.2cm}
+{\LARGE\bfseries Minimising Travel in a Professional Sports League:\\[4pt]
+An Exact Benchmark and a Simulated Annealing Heuristic\\[4pt] for the Major League Soccer Schedule\par}
+\vspace{1.2cm}
+{\large Optimization III\par}
+\vspace{0.4cm}
+Bachelor in Applied Mathematics\\ IE University\par
+\vspace{2.5cm}
+{\bfseries Team members\par}
+\vspace{0.3cm}
+@@STUDENT_NAME@@\\ Armando Trivellato\par
+\vspace{2cm}
+{\bfseries Professor\par}
+\vspace{0.3cm}
+[Professor name]\par
+\vfill
+Fall 2026--2027\\[4pt]
+Submission date: November 29, 2026
+\end{titlepage}
+
+% ------------------------------------------------------------------ abstract
+\section*{Abstract}
+Sports leagues spend heavily on team travel, and the order of the games decides how far teams must fly.
+Using the Major League Soccer (MLS) case of a five-team division, we schedule a double round-robin that
+minimises total travel while no team plays more than two away games in a row. We solve small instances
+exactly with a mixed-integer program (MIP) and design a Simulated Annealing (SA) heuristic for larger
+leagues, testing both on the published five-team data and on 6-, 8- and 10-team leagues built from real
+city coordinates. The optimal five-team schedule travels 24{,}015 miles, @@RED5@@\% less than the league's
+sample schedule, and SA finds it in every run in about @@T5@@ seconds, against @@MIP5MIN@@ minutes for the MIP. On
+eight teams, SA beats the best MIP solution after 30 minutes by @@MIP8IMPROVE@@\% in about @@T8@@ seconds. A fairness
+test shows that the travel gap between teams can be cut from @@R0@@ to @@R2@@ miles for @@FAIRCOST@@\% more travel.
+
+\medskip\noindent\textbf{Keywords:} sports scheduling; traveling tournament problem; mixed-integer
+programming; simulated annealing; fairness.
+
+% ------------------------------------------------------------------ 1 introduction
+\section{Introduction}
+Every season, sports teams fly thousands of miles to play their away games. The games are fixed, but the
+order in which they are played is not, and that order decides how far everyone travels. A better
+schedule means lower flight and hotel costs and less tired players \cite{bean1980}.
+
+We use the Major League Soccer (MLS) case from \cite{birge2004}. Five teams (Dallas, Denver, Kansas
+City, Los Angeles and San Jose) play every other team once at home and once away, a format called a
+\emph{double round-robin}. With the league's own schedule the teams travel 31{,}705 miles in half a
+season, and Kansas City complained that it travels much more than everyone else.
+
+Our question is simple: \emph{in what order should the games be played so that teams travel as little
+as possible, with no team playing more than two away games in a row?} This is a known hard problem, the
+Traveling Tournament Problem \cite{easton2001}. We solve small cases exactly with a mixed-integer
+program (MIP), and for bigger leagues we use Simulated Annealing (SA), following
+\cite{anagnostopoulos2006}. We also check whether the shortest schedule is fair to every team.
+
+To keep things simple, we plan half a season, assume a team with a day off (a \emph{bye}) stays at home,
+and measure cost in miles. With $n$ teams this takes $|\mathcal D|=2n$ game days if $n$ is odd (one team
+rests each day) and $2(n-1)$ if $n$ is even.
+
+% ------------------------------------------------------------------ 3 data
+\section{Data and Instances}\label{sec:data}
+\paragraph{Source.} The five-team instance (MLS5) uses exactly the distance matrix published in the
+appendix of \cite{birge2004}, reproduced in \cref{tab:dist5}. The case also publishes the league's sample
+schedule, which we use as a baseline.
+
+\begin{table}[htbp]
+\centering
+\caption{Distances (miles) between the MLS Western Division cities, from \cite{birge2004}.}
+\label{tab:dist5}
+\begin{tabular}{lrrrrr}
+\toprule
+ & Dallas & Denver & Kansas City & Los Angeles & San Jose\\
+\midrule
+Dallas      & 0    & 662 & 453  & 1240 & 1452\\
+Denver      & 662  & 0   & 558  & 831  & 930\\
+Kansas City & 453  & 558 & 0    & 1357 & 1486\\
+Los Angeles & 1240 & 831 & 1357 & 0    & 306\\
+San Jose    & 1452 & 930 & 1486 & 306  & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Medium instances.} The brief requires small and medium instances. Because no larger distance
+matrix is given in the case, we built nested instances with 6, 8 and 10 teams by adding further cities
+that host MLS clubs (\cref{tab:cities}). Distances are great-circle distances computed with the
+haversine formula \cite{sinnott1984} from city-centre coordinates and rounded to the nearest mile. To
+check that this procedure is consistent with the published data, we applied it to the five original
+cities: the largest relative difference with \cref{tab:dist5} was @@HAVDIFF@@\%, which indicates that the
+case uses air distances and that our medium instances are on the same scale. The medium instances are
+therefore realistic constructions, not data published by the league.
+
+\begin{table}[htbp]
+\centering
+\caption{Instances. Coordinates are approximate city-centre latitude and longitude in decimal degrees.
+$\sum_t \mathrm{LB}_t$ is the single-team lower bound of \cref{prop:lb}.}
+\label{tab:cities}
+\begin{tabular}{lccc>{\raggedright\arraybackslash}p{6.2cm}}
+\toprule
+Instance & $n$ & Days & $\sum_t \mathrm{LB}_t$ (miles) & Cities added \\
+\midrule
+MLS5  & 5  & 10 & @@LB5@@  & Dallas, Denver, Kansas City, Los Angeles, San Jose (distances from \cite{birge2004})\\
+MLS6  & 6  & 10 & @@LB6@@  & Houston (29.76, $-95.37$)\\
+MLS8  & 8  & 14 & @@LB8@@  & Salt Lake City (40.76, $-111.89$), Seattle (47.61, $-122.33$)\\
+MLS10 & 10 & 18 & @@LB10@@ & Portland (45.52, $-122.68$), Vancouver (49.28, $-123.12$)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ------------------------------------------------------------------ 4 methodology
+\section{Methodology}\label{sec:method}
+\subsection{Mathematical Model}
+Let $x_{ijd}\in\{0,1\}$ equal 1 if team $i$ hosts team $j$ on day $d$. Team $t$ is in city $c$ on day $d$
+when
+\begin{equation}\label{eq:loc}
+\ell_{tcd}=x_{ctd}\quad (c\neq t),\qquad \ell_{ttd}=1-\sum_{j\neq t}x_{jtd},
+\end{equation}
+i.e.\ a team is at home when it hosts a game or has a bye. Non-negative flow variables $y_{tabd}$ record a
+move of team $t$ from city $a$ (day $d$) to city $b$ (day $d+1$), and $d_{ab}$ is the distance in miles.
+The MIP is
+\begin{align}
+\min\quad & \sum_{t\in T}\Big(\sum_{c\neq t} d_{tc}\,x_{ct1}
+          +\sum_{d<|\mathcal D|}\sum_{a,b\in T} d_{ab}\,y_{tabd}
+          +\sum_{c\neq t} d_{ct}\,x_{ct|\mathcal D|}\Big) \label{eq:obj}\\
+\text{s.t.}\quad & \textstyle\sum_{d} x_{ijd}=1 && \forall i\neq j, \label{eq:once}\\
+& \textstyle\sum_{j\neq t}\big(x_{tjd}+x_{jtd}\big)\le 1 \ \ (=1 \text{ if } n \text{ even}) && \forall t,d, \label{eq:oneday}\\
+& \textstyle\sum_{e=d}^{d+U}\sum_{j\neq t} x_{jte}\le U && \forall t,d, \label{eq:trip}\\
+& \textstyle\sum_{b} y_{tabd}=\ell_{tad},\quad \sum_{a} y_{tabd}=\ell_{tb,d+1} && \forall t,a,b,d. \label{eq:flow}
+\end{align}
+The objective \eqref{eq:obj} adds each team's trip from home, its moves between days and its return
+home. Constraint \eqref{eq:once} plays every game once, \eqref{eq:oneday} allows one game per team and
+day, \eqref{eq:trip} forbids more than $U$ away games in any $U+1$ consecutive days, and \eqref{eq:flow}
+links the moves to the locations \eqref{eq:loc}.
+
+\begin{proposition}[Single-team lower bound]\label{prop:lb}
+Let $\mathrm{LB}_t$ be the cheapest way for team $t$ alone to visit every other city once, starting and
+ending at home, with road trips of at most $U$ cities. Then every feasible schedule has
+$\text{travel}_t\ge\mathrm{LB}_t$, so total travel is at least $\sum_t \mathrm{LB}_t$.
+\end{proposition}
+\begin{proof}
+In any feasible schedule, $t$'s away games form road trips of at most $U$ games that start and end at
+home, and together they visit every other city once. This is one of the options over which
+$\mathrm{LB}_t$ minimises.
+\end{proof}
+
+We compute $\mathrm{LB}_t$ exactly by dynamic programming and add $\text{travel}_t\ge\mathrm{LB}_t$ to the
+MIP. For MLS5 the bound is 23{,}808 miles, the value found by the decomposition in \cite{birge2004}. To
+certify optimality on the small instances, we also use a \emph{pattern model}: given a schedule of cost
+UB, every better schedule must give each team $\text{travel}_t\le\mathrm{LB}_t+(\mathrm{UB}-\sum_s\mathrm{LB}_s)$,
+so we enumerate only those individual team patterns and let a small MIP combine one per team.
+
+\subsection{Heuristic: Simulated Annealing}
+\paragraph{Representation and construction.} A schedule is a table giving, for each team and day, the
+opponent and whether the game is at home \cite{anagnostopoulos2006}; for odd $n$ a dummy team represents
+the bye. The initial schedule comes from the circle method \cite{kendall2010} with random team labels and
+home/away roles, which always gives a valid double round-robin.
+
+\paragraph{Moves.} Five moves keep the schedule a valid double round-robin \cite{anagnostopoulos2006}:
+swap the home/away roles of two teams' games; swap two rounds; swap two teams' schedules; and
+\emph{partial} versions of the last two that change only part of the schedule. Without the partial
+team swap, SA got stuck at 36{,}691 miles on MLS6 (optimum 35{,}026), so the richer neighbourhood mattered.
+
+\paragraph{Acceptance and constraints.} A worse neighbour is accepted with probability $e^{-\Delta/T}$, and
+the temperature falls geometrically from $T_0$ to $T_f$ over the iteration budget $I$. Breaking the
+road-trip rule is allowed but penalised in the objective,
+\begin{equation}\label{eq:saobj}
+f(S)=\text{travel}(S)+w\,v(S)+\lambda\,\big(\max_t \text{travel}_t-\min_t \text{travel}_t\big),
+\end{equation}
+where $v(S)$ counts extra away games and $\lambda=0$ except in the fairness test. The weight $w$ adapts:
+it is multiplied by $\theta$ while the current schedule is infeasible and divided by $\theta$ otherwise.
+Only feasible schedules are kept as the best solution. With $T_0=0$ the method becomes pure descent
+(hill climbing, HC), our baseline. \Cref{alg:sa} summarises the method and \cref{tab:params} its
+parameters.
+
+\begin{algorithm}[htbp]
+\caption{Simulated Annealing for travel-minimising scheduling}
+\label{alg:sa}
+\begin{algorithmic}[1]
+\State $S\gets$ circle-method schedule; $T\gets T_0$; $w\gets w_0$; $\alpha\gets(T_f/T_0)^{L/I}$
+\For{$k=1,\dots,I$}
+  \State $S'\gets$ random move applied to $S$; $\Delta\gets f(S')-f(S)$
+  \If{$\Delta\le 0$ \textbf{or} rand$()<e^{-\Delta/T}$} $S\gets S'$ \EndIf
+  \If{$S$ feasible and better than $S^\star$} $S^\star\gets S$ \EndIf
+  \If{$k \bmod L=0$} $T\gets\alpha T$; update $w$ with $\theta$ \EndIf
+\EndFor
+\State \Return $S^\star$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[htbp]
+\centering
+\caption{SA parameters ($\bar d$ = average distance between cities).}
+\label{tab:params}
+\small
+\begin{tabular}{lll}
+\toprule
+Parameter & Range tested & Default\\
+\midrule
+Iterations $I$ & $3\cdot10^4$ -- $3\cdot10^6$ & $3\cdot10^5$ ($n\le6$), $10^6$ ($n\ge8$)\\
+Initial / final temperature $T_0$, $T_f$ & $0$ -- $10^4$ / $0.1$ -- $100$ & 1000 / 1\\
+Iterations per temperature level $L$ & -- & 200\\
+Initial penalty $w_0$, adaptation $\theta$ & -- / $1$ -- $1.1$ & $0.5\,\bar d$ / 1.02\\
+Fairness weight $\lambda$ & $0$ -- $8$ & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Implementation and Evaluation}
+The code is written in Python @@PYVER@@, with PuLP @@PULPVER@@ \cite{mitchell2011} and the HiGHS solver @@HIGHSVER@@
+\cite{huangfu2018} for the MIPs (30-minute limit); code and seeds are listed in \cref{app:code}. We run SA and HC 30 times per instance with different
+seeds and the same budget, and report travel, runtime and the gap to the best lower bound,
+$\text{gap}=100(z-z_{\mathrm{LB}})/z_{\mathrm{LB}}$, where $z_{\mathrm{LB}}$ is the proven optimum when known
+and otherwise the best bound available. Sensitivity (MLS8) and fairness (MLS5) tests use 10 seeds per
+setting. As a correctness check, our travel function must reproduce the 31{,}705 miles of the league's
+sample schedule \cite{birge2004}.
+
+% ------------------------------------------------------------------ 5 results
+\section{Results and Discussion}\label{sec:results}
+\subsection{Exact Benchmark}
+Our travel function reproduces the sample schedule exactly (31{,}705 miles, with the same per-team values
+as the case), so both methods optimise exactly the case's objective. \Cref{tab:exact} summarises the exact
+results. On MLS5 the MIP found 24{,}015 miles in @@MIP5MIN@@ minutes, and the pattern model proved it optimal.
+This is 207 miles above the 23{,}808-mile bound: without the case's extra ``opening day'' game, the
+decomposition optimum of \cite{birge2004} cannot be reached in ten days. On MLS6 the pattern model proved
+35{,}026 miles optimal in @@PAT6SEC@@ seconds, while on MLS8 the MIP only reached 76{,}058 miles in 30 minutes, an
+@@MIP8GAP@@\% gap, showing how quickly the exact approach becomes impractical.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact results (30-minute limit per MIP run).}
+\label{tab:exact}
+\small
+\begin{tabular}{lrrl}
+\toprule
+Instance & Best travel (miles) & Lower bound (miles) & Status\\
+\midrule
+MLS5 & 24{,}015 & 24{,}015 & optimal (MIP + pattern proof)\\
+MLS6 & 35{,}026 & 35{,}026 & optimal (pattern proof)\\
+MLS8 & 76{,}058 & 68{,}512 & time limit, gap @@MIP8GAP@@\%\\
+MLS10 & -- & 107{,}902 & too large (bound only)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{fig:perteam} shows that every team travels less in the optimal schedule than in the league's
+sample, and Kansas City, the team that complained, gains most (@@KCRED@@\% less travel).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar, width=0.8\linewidth, height=5cm, bar width=11pt,
+  symbolic x coords={Dallas,Denver,Kansas City,Los Angeles,San Jose}, xtick=data,
+  ylabel={Miles per half-season}, ymin=0, ymax=9000,
+  legend style={at={(0.5,1.02)},anchor=south,legend columns=2,draw=none},
+  nodes near coords, every node near coord/.append style={font=\tiny},
+  enlarge x limits=0.15]
+\addplot[fill=grey!60,draw=grey] coordinates {(Dallas,7057) (Denver,5195) (Kansas City,7708) (Los Angeles,5882) (San Jose,5863)};
+\addplot[fill=sacol!70,draw=sacol] coordinates {(Dallas,4671) (Denver,3740) (Kansas City,4822) (Los Angeles,5324) (San Jose,5458)};
+\legend{Sample schedule (31{,}705 mi), Optimal (24{,}015 mi)}
+\end{axis}
+\end{tikzpicture}
+\caption{Travel per team on MLS5: league sample schedule \cite{birge2004} versus the optimal schedule.}
+\label{fig:perteam}
+\end{figure}
+
+\subsection{Heuristic Performance}
+\Cref{tab:heur} compares SA and HC. SA found the MLS5 optimum in all 30 runs in about @@T5@@ seconds (the MIP
+needed @@MIP5MIN@@ minutes) and the MLS6 optimum in @@HIT6@@ of 30 runs. On MLS8 its best schedule
+(@@BEST8@@ miles) is @@MIP8IMPROVE@@\% shorter than the MIP's after 30 minutes, in about @@T8@@ seconds per run. Since both
+methods share the same construction, moves and budget, the difference comes from the annealing rule:
+HC stops at the first local optimum, while SA escapes it, and its advantage grows with the instance size.
+
+\begin{table}[htbp]
+\centering
+\caption{SA versus hill climbing (HC), 30 runs each. Travel in miles; gap in \%; ``Hits'' = runs reaching
+the best known value; time in seconds per run.}
+\label{tab:heur}
+\small
+\begin{tabular}{llrrrrrrr}
+\toprule
+Instance & Method & Initial & Best & Mean & Std & Mean gap & Hits & Time\\
+\midrule
+@@HEURROWS@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Quality versus Time and Sensitivity}
+\Cref{fig:conv} shows that HC improves fastest at first but stalls, while SA explores while the
+temperature is high and overtakes HC as it cools. \Cref{fig:sens} shows the sensitivity on MLS8.
+@@SENSTEXT@@
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.4cm},
+  width=0.47\linewidth, height=4.4cm, xlabel={Time (s)}, ymin=0,
+  legend style={draw=none,font=\small}]
+\nextgroupplot[title={MLS8}, ylabel={Mean gap (\%)}]
+@@CONV8@@
+\legend{SA,HC}
+\nextgroupplot[title={MLS10}]
+@@CONV10@@
+\end{groupplot}
+\end{tikzpicture}
+\caption{Mean gap of the best schedule found so far (30 runs) versus running time.}
+\label{fig:conv}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1, horizontal sep=1.2cm},
+  width=0.36\linewidth, height=4.2cm, ymin=0, ylabel={Mean gap (\%)}]
+\nextgroupplot[xmode=log, xlabel={Iterations $I$}]
+\addplot+[mark=*, color=sacol, error bars/.cd, y dir=both, y explicit] coordinates {@@ITERCOORDS@@};
+\nextgroupplot[xmode=log, xlabel={$T_0$ (miles)}, ylabel={}]
+\addplot+[mark=*, color=sacol, error bars/.cd, y dir=both, y explicit] coordinates {@@T0COORDS@@};
+\nextgroupplot[xlabel={$\theta$}, ylabel={}]
+\addplot+[mark=*, color=sacol, error bars/.cd, y dir=both, y explicit] coordinates {@@THETACOORDS@@};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Sensitivity of SA on MLS8 (mean gap $\pm$ one standard deviation, 10 seeds).}
+\label{fig:sens}
+\end{figure}
+
+\subsection{Fairness and Business Insights}
+The case asks whether the shortest schedule is fair \cite{birge2004}. Setting $\lambda>0$ in
+\eqref{eq:saobj} penalises the gap between the most- and least-travelling team. \Cref{tab:fair} shows
+that fairness has a clear price: @@FAIRTEXT@@
+
+\begin{table}[htbp]
+\centering
+\caption{Travel--fairness trade-off on MLS5 (best of 10 SA runs per weight). Range = most minus least
+travelling team.}
+\label{tab:fair}
+\small
+\begin{tabular}{rrrr}
+\toprule
+$\lambda$ & Total travel (miles) & Increase (\%) & Range (miles)\\
+\midrule
+@@FAIRROWS@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the league, optimisation alone cuts travel by about a quarter without playing fewer games. The exact
+model suits a small division, where it also proves quality, while SA suits larger conferences, where it
+beats a 30-minute MIP run in seconds. The main limitations are that the medium instances use
+great-circle distances and were built by us, that we model one half-season and only the road-trip rule,
+and that the lower bounds for MLS8 and MLS10 are weak, so their gaps look larger than they really are.
+
+% ------------------------------------------------------------------ 6 conclusion
+\section{Conclusions}\label{sec:conclusion}
+Simulated Annealing delivers near-optimal travel schedules quickly. On the real MLS division the optimal
+half-season travels 24{,}015 miles, @@RED5@@\% less than the league's sample schedule, and SA finds it in every
+run within seconds; it also finds the six-team optimum in most runs and beats a 30-minute MIP on eight
+teams. Fairness can be added at a known cost. Next steps are stronger lower bounds for larger leagues,
+extra rules such as stadium availability, and tests on the public TTP benchmarks \cite{easton2001}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+% ------------------------------------------------------------------ declaration
+\section*{Declaration of Contributions and AI Use}
+\subsection*{Teamwork and Review Process}
+[To be completed by the team: describe how you planned, divided, reviewed and approved the work, and
+any changes from the original plan.]
+
+\subsection*{Individual Contributions}
+\paragraph{@@STUDENT_NAME@@.} [To be completed truthfully by this team member: specific contributions,
+e.g.\ problem selection, formulation, experiments, analysis, writing, presentation.]
+
+\paragraph{Armando Trivellato.} [To be completed truthfully by this team member.]
+
+\subsection*{Generative AI and Other Digital Tools}
+\textbf{Tool:} Claude (Anthropic), used through the Claude Code desktop application.
+\textbf{Purpose and use:} the AI assistant helped the team select and assess the source article, wrote
+the Python code (data preparation, exact MIP and pattern models, Simulated Annealing, experiment and
+summary scripts), ran the experiments on a team member's computer, and drafted the text, tables and
+figures of this report. It also answered the team's questions throughout the project and helped design
+the model.
+\textbf{Representative prompts:} ``Can I do a project about this article?'', ``Is this simple enough for
+students?'', ``Plan the project, build the model and heuristic, run real simulations and write the report
+in our template.''
+\textbf{Verification:} all numerical results come from executed code, not from the AI's text; the travel
+function was validated against the published sample schedule; schedules were re-checked by an independent
+evaluator; and [to be completed by the team: how you reviewed, tested and modified the code and text].
+\textbf{Affected material:} all code, all results, and the draft of every section of this report.
+
+% ------------------------------------------------------------------ appendices
+\appendix
+\section{Code, Data, and Reproducibility}\label{app:code}
+The repository contains \texttt{data.py} (distances and coordinates), \texttt{model.py} (evaluation, MIP
+and single-team bound), \texttt{exact\_patterns.py} (optimality proof), \texttt{sa.py} (SA),
+\texttt{run\_mip.py}, \texttt{experiments.py} and \texttt{summarize.py}; all were written with the AI
+assistant declared above. Dependencies: Python @@PYVER@@, PuLP @@PULPVER@@ and highspy (HiGHS @@HIGHSVER@@). Seeds: 0--29
+(main runs), 100--109 (sensitivity), 200--209 (fairness). Results are reproduced with
+\texttt{python run\_mip.py MLS5 1800 3}, \texttt{python exact\_patterns.py MLS5 24015},
+\texttt{python experiments.py 8} and \texttt{python summarize.py}; the experiments took about @@WALLMIN@@
+minutes on 8 cores and each MIP run 30 minutes.
+
+\end{document}

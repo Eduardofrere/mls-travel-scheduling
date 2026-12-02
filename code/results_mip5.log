@@ -1,0 +1,3 @@
+Running HiGHS 1.16.0 (git hash: f3f113d): Copyright (c) 2026 under MIT licence terms
+Includes third-party software components, see THIRD_PARTY_NOTICES.md for full details
+{'status': 'Optimal', 'objective': 24014.999999581993, 'bound': 24012.59973769514, 'runtime': 1623.5054461956024, 'n_binary': 200, 'n_cont': 1125, 'instance': 'MLS5', 'team_lower_bounds': [4671, 3740, 4822, 5117, 5458], 'per_team': [4671, 3740, 4822, 5324, 5458]}
